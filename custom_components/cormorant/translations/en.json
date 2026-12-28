@@ -1,11 +1,5 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Cormorant",
-        "description": "Play a recording when a camera sees something where it shouldn't be. Add your first rule on the next page."
-      }
-    },
     "abort": {
       "single_instance_allowed": "Cormorant is already set up."
     }
@@ -14,10 +8,28 @@
     "step": {
       "init": {
         "title": "Connect an iPhone or iPad",
-        "description": "Scan this with your iPhone's camera, on the same Wi-Fi, to set up sound rules from Cormorant. Already on your iPhone? {open}.\n\nAnyone with this code can play sounds on your speakers, so don't share a picture of it.",
+        "description": "Which one do you want to connect? It needs Cormorant, and to be on the same Wi-Fi as Home Assistant.",
+        "menu_options": {
+          "this_device": "This iPhone or iPad",
+          "another_device": "Another iPhone or iPad"
+        },
+        "menu_option_descriptions": {
+          "this_device": "Opens Cormorant to connect it",
+          "another_device": "Shows a code to scan with its camera"
+        }
+      },
+      "this_device": {
+        "title": "Connect this device",
+        "description": "{open}\n\nTap the button, then choose Connect in Cormorant. Once it's connected, come back here and choose Done.",
+        "submit": "Done"
+      },
+      "another_device": {
+        "title": "Scan this code",
+        "description": "Scan this with the camera of the iPhone or iPad you want to connect, on the same Wi-Fi. When Cormorant says it's connected, choose Done.\n\nAnyone with this code can play sounds on your speakers, so don't share a picture of it.",
         "data": {
           "code": "Code"
-        }
+        },
+        "submit": "Done"
       }
     },
     "abort": {
@@ -109,10 +121,28 @@
         },
         "connect": {
           "title": "Connect Cormorant Pro",
-          "description": "Sound rules are part of Cormorant Pro. Scan this with your iPhone's camera, on the same Wi-Fi, to connect the app. Already on your iPhone? {open}.\n\nWhen the app says it's connected, come back here and choose Submit.",
+          "description": "Sound rules are part of Cormorant Pro. Which iPhone or iPad has it? It needs to be on the same Wi-Fi as Home Assistant.",
+          "menu_options": {
+            "this_device": "This iPhone or iPad",
+            "another_device": "Another iPhone or iPad"
+          },
+          "menu_option_descriptions": {
+            "this_device": "Opens Cormorant to connect it",
+            "another_device": "Shows a code to scan with its camera"
+          }
+        },
+        "this_device": {
+          "title": "Connect this device",
+          "description": "{open}\n\nTap the button, then choose Connect in Cormorant. Once it's connected, come back here and choose Next to add your rule.",
+          "submit": "Next"
+        },
+        "another_device": {
+          "title": "Scan this code",
+          "description": "Scan this with the camera of the iPhone or iPad you want to connect, on the same Wi-Fi. When Cormorant says it's connected, choose Next to add your rule.\n\nAnyone with this code can play sounds on your speakers, so don't share a picture of it.",
           "data": {
             "code": "Code"
-          }
+          },
+          "submit": "Next"
         }
       },
       "error": {

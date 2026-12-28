@@ -444,6 +444,9 @@ async def test_showing_the_code_again(hass):
     await hass.config.async_update(internal_url="http://10.0.0.2:8123")
     flows = hass.config_entries.options
     result = await flows.async_init(entry.entry_id)
+    result = await flows.async_configure(
+        result["flow_id"], {"next_step_id": "another_device"}
+    )
     [code] = result["data_schema"].schema.values()
     assert code.config["data"] == entry.runtime_data.pro.link
     result = await flows.async_configure(result["flow_id"], {})

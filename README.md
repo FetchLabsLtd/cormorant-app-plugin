@@ -25,12 +25,31 @@ shouldn't be, such as a dog by the sofa. It works with
    `custom_components` folder beside your `configuration.yaml`, and restart.
 2. [Add Cormorant](https://my.home-assistant.io/redirect/config_flow_start/?domain=cormorant),
    which is also under Settings, Devices and Services, Add Integration.
-3. On Cormorant's page, choose Configure. Scan the code it shows with your phone,
-   which connects the app. Do the same for each phone.
+3. Choose which iPhone or iPad to connect. For the one you're using, tap Open
+   Cormorant. For another one, scan the code with its camera. To connect more
+   later, tap the gear beside Cormorant on its page.
 4. In the app, go to App Settings, Home Assistant, and choose New Sound Rule. Draw
    round the spot, record your message, and pick a speaker.
 
-Coming from 0.1, do step 3 again after updating. Your rules carry on until then.
+## Updating
+
+Home Assistant lists an update under Settings when there is one. After installing
+it, Home Assistant asks you to restart, as it can't swap an integration that's
+running. Your rules, messages and connected phones are kept.
+
+Coming from 0.1, connect each phone again afterwards, with the gear on
+Cormorant's page. Your rules carry on until then.
+
+## Removing it
+
+1. In the app, go to App Settings, Home Assistant, and choose Disconnect.
+2. In Home Assistant, go to Settings, Devices and Services, Cormorant. Open the
+   menu with three dots and choose Delete. This also deletes your rules, the
+   messages you recorded in the app, the history, and what it knew of your
+   purchase and phones. Sounds of your own under My media are kept, and so is
+   the blueprint if you've changed it or an automation uses it.
+3. Remove Cormorant in the Marketplace, or in HACS. Do step 2 first, or Home
+   Assistant can't tidy up. It asks for a restart to finish.
 
 ## What you get
 

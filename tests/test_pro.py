@@ -167,14 +167,21 @@ async def test_connecting_a_phone(hass, apple, hass_client_no_auth):
         (entry.entry_id, "rule"), context={"source": "user"}
     )
     assert result["step_id"] == "connect"
+    other = await flows.async_init((entry.entry_id, "rule"), context={"source": "user"})
+    other = await flows.async_configure(
+        other["flow_id"], {"next_step_id": "another_device"}
+    )
+    result = await flows.async_configure(
+        result["flow_id"], {"next_step_id": "this_device"}
+    )
     query = f"url=http%3A%2F%2F192.168.1.5%3A8123&id=w&key={entry.data['key']}"
-    [code] = result["data_schema"].schema.values()
+    [code] = other["data_schema"].schema.values()
     assert code.config["data"] == f"cormorant://homeassistant?{query}"
     # Home Assistant's pages drop links that aren't to the web, and only open
     # this one in a browser if it asks for a new window.
     assert result["description_placeholders"]["open"] == (
-        f'<a href="/api/cormorant/open#{query.replace("&", "&amp;")}"'
-        ' target="_blank">Open Cormorant</a>'
+        f'<a href="/api/cormorant/open#{query.replace("&", "&amp;")}" target="_blank"'
+        ' title="Open Cormorant"><img src="/api/cormorant/open.svg"></a>'
     )
     result = await flows.async_configure(result["flow_id"], {})
     assert result["errors"] == {"base": "not_connected"}
@@ -183,6 +190,8 @@ async def test_connecting_a_phone(hass, apple, hass_client_no_auth):
     page = await client.get("/api/cormorant/open")
     assert page.status == 200
     assert "cormorant://homeassistant?" in await page.text()
+    button = await client.get("/api/cormorant/open.svg")
+    assert button.content_type == "image/svg+xml"
     response = await client.post("/api/webhook/w", data="nonsense")
     assert response.status == 400
     assert (await client.post("/api/webhook/w", data="a" * 40000)).status == 413

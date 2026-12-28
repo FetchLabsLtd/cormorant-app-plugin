@@ -171,7 +171,6 @@ async def test_forms(hass):
     result = await hass.config_entries.flow.async_init(
         "cormorant", context={"source": "user"}
     )
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     entry = result["result"]
     flows = hass.config_entries.subentries
     result = await flows.async_init(

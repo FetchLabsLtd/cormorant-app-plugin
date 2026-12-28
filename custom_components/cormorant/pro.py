@@ -29,6 +29,16 @@ MOST_BYTES = 32 * 1024
 MOST_PURCHASES = 10
 
 
+def _store(hass: HomeAssistant) -> Store[dict[str, dict[str, str | None]]]:
+    return Store(hass, 1, f"{DOMAIN}.purchases", private=True)
+
+
+async def async_forget_purchases(hass: HomeAssistant) -> None:
+    """Forget every purchase, and anything said about them in Repairs."""
+    ir.async_delete_issue(hass, DOMAIN, LAPSED)
+    await _store(hass).async_remove()
+
+
 class Pro:
     """The purchases phones have shown."""
 
@@ -40,9 +50,7 @@ class Pro:
         self._webhook_id: str = entry.data[CONF_WEBHOOK_ID]
         self._key: str = entry.data[CONF_KEY]
         self._commands = commands
-        self._store: Store[dict[str, dict[str, str | None]]] = Store(
-            hass, 1, f"{DOMAIN}.purchases", private=True
-        )
+        self._store = _store(hass)
         self._purchases: dict[str, Purchase] = {}
 
     async def async_load(self) -> None:

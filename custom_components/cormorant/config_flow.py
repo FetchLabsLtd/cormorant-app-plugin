@@ -13,12 +13,13 @@ from homeassistant.config_entries import (
     ConfigFlow,
     ConfigFlowResult,
     ConfigSubentryFlow,
+    FlowType,
     OptionsFlow,
     SubentryFlowResult,
 )
 from homeassistant.const import CONF_NAME, CONF_WEBHOOK_ID
 from homeassistant.core import callback
-from homeassistant.data_entry_flow import section
+from homeassistant.data_entry_flow import FlowResultType, section
 from homeassistant.helpers import selector
 from homeassistant.helpers.network import NoURLAvailableError
 
@@ -42,6 +43,7 @@ from .const import (
     DOMAIN,
     RULE,
 )
+from .handoff import BUTTON_PATH
 from .pro import Pro
 
 FROM_THE_APP = (CONF_SERVER, CONF_CAMERA, CONF_ZONE, CONF_LABEL)
@@ -105,12 +107,19 @@ class CormorantConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """There's nothing to ask: the rules come next."""
-        if user_input is None:
-            return self.async_show_form(step_id="user")
+        """There's nothing to ask: connecting a phone comes next."""
         return self.async_create_entry(
             title="Cormorant", data={CONF_WEBHOOK_ID: webhook.async_generate_id()}
         )
+
+    async def async_on_create_entry(self, result: ConfigFlowResult) -> ConfigFlowResult:
+        """Go straight on to connecting a phone, as it's the only step left."""
+        code = await self.hass.config_entries.options.async_init(
+            result["result"].entry_id
+        )
+        if code["type"] is FlowResultType.MENU:
+            result["next_flow"] = (FlowType.OPTIONS_FLOW, code["flow_id"])
+        return result
 
     @staticmethod
     @callback
@@ -127,11 +136,26 @@ class CormorantConfigFlow(ConfigFlow, domain=DOMAIN):
         return {RULE: RuleFlow}
 
 
-def code_form(pro: Pro) -> dict[str, Any]:
-    """Show the code to scan. Raises if there's no address to put in it."""
+DEVICES = ["this_device", "another_device"]
+
+
+def link_form(pro: Pro) -> dict[str, Any]:
+    """Offer to open the app. Raises if there's no address to give it."""
     # Without a target, Home Assistant takes the link for one of its own pages,
     # and its iPhone app wouldn't open it in a browser.
     page = escape(pro.page)
+    return {
+        "data_schema": probatio.Schema({}),
+        "description_placeholders": {
+            # The title is what a screen reader says: pictures here lose theirs.
+            "open": f'<a href="{page}" target="_blank" title="Open Cormorant">'
+            f'<img src="{BUTTON_PATH}"></a>'
+        },
+    }
+
+
+def code_form(pro: Pro) -> dict[str, Any]:
+    """Show the code to scan. Raises if there's no address to put in it."""
     return {
         "data_schema": probatio.Schema(
             {
@@ -143,11 +167,11 @@ def code_form(pro: Pro) -> dict[str, Any]:
                     )
                 )
             }
-        ),
-        "description_placeholders": {
-            "open": f'<a href="{page}" target="_blank">Open Cormorant</a>'
-        },
+        )
     }
+
+
+FORMS = {"this_device": link_form, "another_device": code_form}
 
 
 class ConnectFlow(OptionsFlow):
@@ -156,16 +180,34 @@ class ConnectFlow(OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Ask which one, as a phone can't scan its own screen."""
+        if self.config_entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
+        return self.async_show_menu(step_id="init", menu_options=DEVICES)
+
+    async def async_step_this_device(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Offer to open the app."""
+        return self._show("this_device", user_input)
+
+    async def async_step_another_device(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Show the code until it's closed."""
+        return self._show("another_device", user_input)
+
+    @callback
+    def _show(self, step: str, user_input: dict[str, Any] | None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(data=dict(self.config_entry.options))
         if self.config_entry.state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="not_loaded")
         try:
-            form = code_form(self.config_entry.runtime_data.pro)
+            form = FORMS[step](self.config_entry.runtime_data.pro)
         except NoURLAvailableError:
             return self.async_abort(reason="no_address")
-        return self.async_show_form(step_id="init", **form)
+        return self.async_show_form(step_id=step, **form)
 
 
 class RuleFlow(ConfigSubentryFlow):
@@ -185,16 +227,37 @@ class RuleFlow(ConfigSubentryFlow):
     async def async_step_connect(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
+        """Ask which phone has Pro."""
+        return self.async_show_menu(step_id="connect", menu_options=DEVICES)
+
+    async def async_step_this_device(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Offer to open the app."""
+        return self._connect("this_device", user_input)
+
+    async def async_step_another_device(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
         """Show the code to scan with the phone."""
-        pro = self._get_entry().runtime_data.pro
+        return self._connect("another_device", user_input)
+
+    @callback
+    def _connect(
+        self, step: str, user_input: dict[str, Any] | None
+    ) -> SubentryFlowResult:
+        entry = self._get_entry()
+        if entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
+        pro = entry.runtime_data.pro
         if user_input is not None and pro.is_active:
             return self._form("user", None, None)
         try:
-            form = code_form(pro)
+            form = FORMS[step](pro)
         except NoURLAvailableError:
             return self.async_abort(reason="no_address")
         return self.async_show_form(
-            step_id="connect",
+            step_id=step,
             errors={"base": "not_connected"} if user_input is not None else {},
             **form,
         )

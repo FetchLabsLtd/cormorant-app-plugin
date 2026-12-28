@@ -45,6 +45,18 @@ def file(hass: HomeAssistant, message_id: str) -> Path:
     return Path(hass.config.path(DOMAIN, f"{message_id}.wav"))
 
 
+def delete_all(hass: HomeAssistant) -> None:
+    """Delete every recording made in the app, and nothing else."""
+    folder = Path(hass.config.path(DOMAIN))
+    if not folder.is_dir():
+        return
+    for path in folder.glob("*.wav"):
+        if ID.fullmatch(path.stem):
+            path.unlink()
+    if not any(folder.iterdir()):
+        folder.rmdir()
+
+
 def seconds(sound: bytes) -> float:
     """How long a recording is. Raises if it isn't one."""
     try:

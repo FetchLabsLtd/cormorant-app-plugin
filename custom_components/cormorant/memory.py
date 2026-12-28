@@ -59,6 +59,10 @@ class Memory:
         """Keep it now."""
         await self._store.async_save(self._contents())
 
+    async def async_remove(self) -> None:
+        """Forget all of it."""
+        await self._store.async_remove()
+
     @callback
     def _contents(self) -> dict[str, Any]:
         return {

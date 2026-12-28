@@ -14,7 +14,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from .blueprints import async_install_blueprints
+from .blueprints import async_install_blueprints, async_remove_blueprints
 from .commands import Commands
 from .const import (
     CONF_GAP,
@@ -26,11 +26,11 @@ from .const import (
     DOMAIN,
     RULE,
 )
-from .handoff import OpenAppView
-from .media_source import MessageView
+from .handoff import ButtonView, OpenAppView
+from .media_source import MessageView, delete_all
 from .memory import Memory
 from .player import async_play
-from .pro import Pro
+from .pro import Pro, async_forget_purchases
 from .rule import Rule
 
 _LOGGER = logging.getLogger(__name__)
@@ -94,6 +94,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             lambda: sensor is None or hass.states.is_state(sensor, STATE_ON),
         )
 
+    hass.http.register_view(ButtonView)
     hass.http.register_view(OpenAppView)
     hass.http.register_view(MessageView)
     hass.services.async_register(DOMAIN, PLAY, play, PLAY_SCHEMA)
@@ -140,3 +141,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: CormorantConfigEntry) -
         return False
     await entry.runtime_data.memory.async_save()
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: CormorantConfigEntry) -> None:
+    """Leave nothing behind once Cormorant is deleted."""
+    await Memory(hass).async_remove()
+    await async_forget_purchases(hass)
+    try:
+        await hass.async_add_executor_job(delete_all, hass)
+        await async_remove_blueprints(hass)
+    except OSError as err:
+        _LOGGER.warning("Couldn't delete all of Cormorant's files: %s", err)
