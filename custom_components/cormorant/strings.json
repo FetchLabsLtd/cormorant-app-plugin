@@ -1,5 +1,11 @@
 {
   "config": {
+    "step": {
+      "user": {
+        "title": "Cormorant",
+        "description": "Next, connect your iPhone or iPad, and make sound rules there."
+      }
+    },
     "abort": {
       "single_instance_allowed": "Cormorant is already set up."
     }
