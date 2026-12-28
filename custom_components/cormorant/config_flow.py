@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from html import escape
 from typing import Any
 
 import probatio
@@ -150,9 +151,18 @@ class RuleFlow(ConfigSubentryFlow):
                     )
                 }
             ),
-            description_placeholders={"link": link},
+            description_placeholders={"open": self._link_to(pro.page)},
             errors={"base": "not_connected"} if user_input is not None else {},
         )
+
+    @staticmethod
+    def _link_to(page: str) -> str:
+        """Link to the page in a new window.
+
+        Without a target, Home Assistant takes it for one of its own pages, and
+        its iPhone app wouldn't open it in a browser.
+        """
+        return f'<a href="{escape(page)}" target="_blank">Open Cormorant</a>'
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None

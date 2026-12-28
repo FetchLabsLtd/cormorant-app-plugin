@@ -94,7 +94,7 @@
         },
         "connect": {
           "title": "Connect Cormorant Pro",
-          "description": "Sound rules are part of Cormorant Pro. Scan this with your iPhone's camera, on the same Wi-Fi, to connect the app. Already on your iPhone? [Open Cormorant]({link}).\n\nThen carry on here.",
+          "description": "Sound rules are part of Cormorant Pro. Scan this with your iPhone's camera, on the same Wi-Fi, to connect the app. Already on your iPhone? {open}.\n\nWhen the app says it's connected, come back here and choose Submit.",
           "data": {
             "code": "Code"
           }

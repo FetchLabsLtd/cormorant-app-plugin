@@ -17,6 +17,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .handoff import PATH
 from .purchase import Purchase, read_purchase
 
 LAPSED = "pro_lapsed"
@@ -62,9 +63,17 @@ class Pro:
     @property
     def link(self) -> str:
         """What the app opens to connect. Raises if there's no address to give."""
+        return f"cormorant://homeassistant?{self._query}"
+
+    @property
+    def page(self) -> str:
+        """The page that opens the same link, for this Home Assistant's own pages."""
+        return f"{PATH}#{self._query}"
+
+    @property
+    def _query(self) -> str:
         address = get_url(self.hass, allow_external=False, allow_cloud=False)
-        query = urlencode({"url": address, "id": self._webhook_id})
-        return f"cormorant://homeassistant?{query}"
+        return urlencode({"url": address, "id": self._webhook_id})
 
     @property
     def is_active(self) -> bool:

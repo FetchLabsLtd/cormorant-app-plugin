@@ -23,6 +23,7 @@ from .const import (
     DOMAIN,
     RULE,
 )
+from .handoff import OpenAppView
 from .player import async_play
 from .pro import Pro
 from .rule import Rule
@@ -87,6 +88,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             lambda: sensor is None or hass.states.is_state(sensor, STATE_ON),
         )
 
+    hass.http.register_view(OpenAppView)
     hass.services.async_register(DOMAIN, PLAY, play, PLAY_SCHEMA)
     return True
 

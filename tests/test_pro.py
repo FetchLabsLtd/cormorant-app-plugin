@@ -163,13 +163,22 @@ async def test_connecting_a_phone(hass, apple, hass_client_no_auth):
         (entry.entry_id, "rule"), context={"source": "user"}
     )
     assert result["step_id"] == "connect"
-    assert result["description_placeholders"]["link"] == (
-        "cormorant://homeassistant?url=http%3A%2F%2F192.168.1.5%3A8123&id=w"
+    query = "url=http%3A%2F%2F192.168.1.5%3A8123&id=w"
+    [code] = result["data_schema"].schema.values()
+    assert code.config["data"] == f"cormorant://homeassistant?{query}"
+    # Home Assistant's pages drop links that aren't to the web, and only open
+    # this one in a browser if it asks for a new window.
+    assert result["description_placeholders"]["open"] == (
+        f'<a href="/api/cormorant/open#{query.replace("&", "&amp;")}"'
+        ' target="_blank">Open Cormorant</a>'
     )
     result = await flows.async_configure(result["flow_id"], {})
     assert result["errors"] == {"base": "not_connected"}
 
     client = await hass_client_no_auth()
+    page = await client.get("/api/cormorant/open")
+    assert page.status == 200
+    assert "cormorant://homeassistant?" in await page.text()
     response = await client.post("/api/webhook/w", data="nonsense")
     assert response.status == 400
     assert (await client.post("/api/webhook/w", data="a" * 40000)).status == 413
