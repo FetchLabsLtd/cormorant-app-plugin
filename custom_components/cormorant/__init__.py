@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import secrets
 from dataclasses import dataclass
 
 import probatio
@@ -14,8 +15,10 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .blueprints import async_install_blueprints
+from .commands import Commands
 from .const import (
     CONF_GAP,
+    CONF_KEY,
     CONF_PLAYS,
     CONF_RECORDING,
     CONF_SPEAKERS,
@@ -24,6 +27,8 @@ from .const import (
     RULE,
 )
 from .handoff import OpenAppView
+from .media_source import MessageView
+from .memory import Memory
 from .player import async_play
 from .pro import Pro
 from .rule import Rule
@@ -64,6 +69,7 @@ class Running:
 
     pro: Pro
     rules: list[Rule]
+    memory: Memory
 
 
 type CormorantConfigEntry = ConfigEntry[Running]
@@ -89,6 +95,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         )
 
     hass.http.register_view(OpenAppView)
+    hass.http.register_view(MessageView)
     hass.services.async_register(DOMAIN, PLAY, play, PLAY_SCHEMA)
     return True
 
@@ -100,17 +107,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: CormorantConfigEntry) ->
     except OSError as err:
         # The rules work without them.
         _LOGGER.warning("Couldn't add the blueprints: %s", err)
-    pro = Pro(hass, entry)
-    await pro.async_start(entry)
+    if CONF_KEY not in entry.data:
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_KEY: secrets.token_hex(32)}
+        )
+    memory = Memory(hass)
+    await memory.async_load()
+    pro = Pro(hass, entry, Commands(hass, entry))
+    await pro.async_load()
     rules = [
-        Rule(hass, entry, subentry, pro)
+        Rule(hass, entry, subentry, pro, memory)
         for subentry in entry.get_subentries_of_type(RULE)
     ]
-    entry.runtime_data = Running(pro, rules)
+    entry.runtime_data = Running(pro, rules, memory)
     # The switches first: each one knows whether its rule was left off.
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     for rule in rules:
         entry.async_on_unload(rule.start())
+    # Last, as the app can ask for anything the moment this is listening.
+    pro.start(entry)
     entry.async_on_unload(entry.add_update_listener(_async_changed))
     return True
 
@@ -121,4 +136,7 @@ async def _async_changed(hass: HomeAssistant, entry: CormorantConfigEntry) -> No
 
 async def async_unload_entry(hass: HomeAssistant, entry: CormorantConfigEntry) -> bool:
     """Stop every rule."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    await entry.runtime_data.memory.async_save()
+    return True

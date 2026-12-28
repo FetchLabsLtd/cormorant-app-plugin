@@ -163,7 +163,7 @@ async def test_connecting_a_phone(hass, apple, hass_client_no_auth):
         (entry.entry_id, "rule"), context={"source": "user"}
     )
     assert result["step_id"] == "connect"
-    query = "url=http%3A%2F%2F192.168.1.5%3A8123&id=w"
+    query = f"url=http%3A%2F%2F192.168.1.5%3A8123&id=w&key={entry.data['key']}"
     [code] = result["data_schema"].schema.values()
     assert code.config["data"] == f"cormorant://homeassistant?{query}"
     # Home Assistant's pages drop links that aren't to the web, and only open

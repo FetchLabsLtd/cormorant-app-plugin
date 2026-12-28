@@ -28,6 +28,7 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+PLAYING = f"{DOMAIN}_playing"
 
 
 @callback
@@ -53,6 +54,13 @@ async def async_play(
 ) -> None:
     """Play it, and again while it's wanted, then put the volume back."""
     speakers = available(hass, sound[CONF_SPEAKERS])
+    playing: set[str] = hass.data.setdefault(PLAYING, set())
+    # A second would take the first's volume for the speaker's own.
+    if playing.intersection(speakers):
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="already_playing"
+        )
+    playing.update(speakers)
     before = {
         speaker: level
         for speaker in speakers
@@ -76,7 +84,16 @@ async def async_play(
                 break
     finally:
         # On its own, so stopping part way still puts the volume back.
-        hass.async_create_task(_set_volumes(hass, before))
+        hass.async_create_task(_finish(hass, before, speakers))
+
+
+async def _finish(
+    hass: HomeAssistant, before: dict[str, float], speakers: list[str]
+) -> None:
+    try:
+        await _set_volumes(hass, before)
+    finally:
+        hass.data[PLAYING].difference_update(speakers)
 
 
 async def _set_volumes(hass: HomeAssistant, levels: dict[str, float]) -> None:

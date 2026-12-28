@@ -10,6 +10,21 @@
       "single_instance_allowed": "Cormorant is already set up."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Connect an iPhone or iPad",
+        "description": "Scan this with your iPhone's camera, on the same Wi-Fi, to set up sound rules from Cormorant. Already on your iPhone? {open}.\n\nAnyone with this code can play sounds on your speakers, so don't share a picture of it.",
+        "data": {
+          "code": "Code"
+        }
+      }
+    },
+    "abort": {
+      "no_address": "Home Assistant doesn't know its own address. Set it under Settings, System, Network.",
+      "not_loaded": "Cormorant isn't running. Reload it, then try again."
+    }
+  },
   "config_subentries": {
     "rule": {
       "entry_type": "Sound rule",
@@ -33,7 +48,7 @@
           "data_description": {
             "sensors": "Frigate calls these occupancy sensors, such as \"Dog occupancy\" on a zone or a camera. Draw a zone in Frigate to watch one spot.",
             "dwell": "Longer means fewer false alarms and a later sound.",
-            "recording": "Add your own under Media, My media, before you choose it here.",
+            "recording": "Record one in the app, or add your own under Media, My media, before you choose it here.",
             "volume": "The speaker goes back to its own volume afterwards.",
             "plays": "It stops sooner if the sensor turns off.",
             "gap": "Make this longer than the recording, or it gets cut off."
@@ -70,7 +85,7 @@
           "data_description": {
             "sensors": "Frigate calls these occupancy sensors, such as \"Dog occupancy\" on a zone or a camera. Draw a zone in Frigate to watch one spot.",
             "dwell": "Longer means fewer false alarms and a later sound.",
-            "recording": "Add your own under Media, My media, before you choose it here.",
+            "recording": "Record one in the app, or add your own under Media, My media, before you choose it here.",
             "volume": "The speaker goes back to its own volume afterwards.",
             "plays": "It stops sooner if the sensor turns off.",
             "gap": "Make this longer than the recording, or it gets cut off."
@@ -130,7 +145,7 @@
   },
   "exceptions": {
     "already_playing": {
-      "message": "This rule is already playing."
+      "message": "Something is already playing on that speaker."
     },
     "no_speakers": {
       "message": "None of this rule's speakers is available."

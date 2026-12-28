@@ -39,8 +39,9 @@ class RuleSwitch(RuleEntity, SwitchEntity, RestoreEntity):
         return self.rule.enabled
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        """Turn the rule on."""
+        """Turn the rule on, even if it was stopped for the night."""
         self.rule.enabled = True
+        self.rule.resume()
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs: Any) -> None:

@@ -25,17 +25,29 @@ shouldn't be, such as a dog by the sofa. It works with
    `custom_components` folder beside your `configuration.yaml`, and restart.
 2. [Add Cormorant](https://my.home-assistant.io/redirect/config_flow_start/?domain=cormorant),
    which is also under Settings, Devices and Services, Add Integration.
-3. Add your recording under Media, My media.
-4. On Cormorant's page, choose Add sound rule. The first time, it shows a code
-   to scan with your phone, which connects the app.
+3. On Cormorant's page, choose Configure. Scan the code it shows with your phone,
+   which connects the app. Do the same for each phone.
+4. In the app, go to App Settings, Home Assistant, and choose New Sound Rule. Draw
+   round the spot, record your message, and pick a speaker.
 
-To watch one spot and not the whole picture, draw a zone in Frigate first.
+Coming from 0.1, do step 3 again after updating. Your rules carry on until then.
 
 ## What you get
 
-Each rule has a switch, a Play Now button to try it, and when it last played.
-You choose the sensors, how long something has to stay, the recording, speakers
-and volume, and when to stay quiet.
+In the app:
+
+- Draw the spot on the camera's picture, and record the message in your own voice.
+- Get a notification once it's known whether it moved, with the footage, and
+  buttons to play it again or stop for the night.
+- Put a message on your camera alerts, to play on a speaker from your phone or
+  Apple Watch while you're at home.
+- Keep the speakers quiet while your alerts are paused, or in a Quiet Place.
+- See how often it has happened this week and last, and who it was, if Frigate
+  knows your dogs' names.
+
+In Home Assistant, each rule has a switch, a Play Now button, and when it last
+played. You can make rules there too, from any sensor. Those can be played and
+stopped in the app, but are changed where they were made.
 
 There's also a blueprint, "Play a sound when a camera sees something", and an
 action, `cormorant.play`, for your own automations. The blueprint is updated
@@ -54,7 +66,20 @@ with the integration unless you've changed or deleted your copy.
 The app sends your purchase, as signed by the App Store, to your own Home
 Assistant over your own network. It's checked there against Apple's certificate.
 Only a fingerprint of the purchase, when it was signed and when it ends are
-kept. Nothing is sent to Fetch Labs.
+kept.
+
+Your messages, rules and history stay in Home Assistant. So do the pauses and
+quiet times of each phone that asks for them to be followed. Quiet Places are
+sent without their location, only whether they're keeping alerts back.
+
+If you ask to be told how it went, Home Assistant sends the notification through
+Cormorant's alert service, which Fetch Labs runs, as Frigate does for alerts. It
+says which rule played, on which camera, when, and whether it moved. The service
+decrypts it just long enough to pass it on, and doesn't store or log it. Nothing
+else is sent to Fetch Labs.
+
+The app signs what it asks for with a key from the code, so nobody else on your
+network can. The key itself is never sent.
 
 A subscription's renewal is passed on when you open the app at home. Rules carry
 on for 16 days after the last known end, so there's no rush.

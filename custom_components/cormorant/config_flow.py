@@ -13,6 +13,7 @@ from homeassistant.config_entries import (
     ConfigFlow,
     ConfigFlowResult,
     ConfigSubentryFlow,
+    OptionsFlow,
     SubentryFlowResult,
 )
 from homeassistant.const import CONF_NAME, CONF_WEBHOOK_ID
@@ -24,19 +25,26 @@ from homeassistant.helpers.network import NoURLAvailableError
 from .const import (
     CONF_AFTER,
     CONF_BEFORE,
+    CONF_CAMERA,
     CONF_DWELL,
     CONF_GAP,
+    CONF_LABEL,
     CONF_PLAYS,
     CONF_QUIET,
     CONF_RECORDING,
     CONF_REST,
     CONF_SENSORS,
+    CONF_SERVER,
     CONF_SPEAKERS,
     CONF_VOLUME,
     CONF_WHEN,
+    CONF_ZONE,
     DOMAIN,
     RULE,
 )
+from .pro import Pro
+
+FROM_THE_APP = (CONF_SERVER, CONF_CAMERA, CONF_ZONE, CONF_LABEL)
 
 
 def number(low: int, high: int, unit: str | None = None) -> selector.NumberSelector:
@@ -104,6 +112,12 @@ class CormorantConfigFlow(ConfigFlow, domain=DOMAIN):
             title="Cormorant", data={CONF_WEBHOOK_ID: webhook.async_generate_id()}
         )
 
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> ConnectFlow:
+        """Show the code again, for another phone."""
+        return ConnectFlow()
+
     @classmethod
     @callback
     def async_get_supported_subentry_types(
@@ -111,6 +125,47 @@ class CormorantConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> dict[str, type[ConfigSubentryFlow]]:
         """Rules are added one at a time."""
         return {RULE: RuleFlow}
+
+
+def code_form(pro: Pro) -> dict[str, Any]:
+    """Show the code to scan. Raises if there's no address to put in it."""
+    # Without a target, Home Assistant takes the link for one of its own pages,
+    # and its iPhone app wouldn't open it in a browser.
+    page = escape(pro.page)
+    return {
+        "data_schema": probatio.Schema(
+            {
+                probatio.Optional("code"): selector.QrCodeSelector(
+                    selector.QrCodeSelectorConfig(
+                        data=pro.link,
+                        scale=5,
+                        error_correction_level=selector.QrErrorCorrectionLevel.MEDIUM,
+                    )
+                )
+            }
+        ),
+        "description_placeholders": {
+            "open": f'<a href="{page}" target="_blank">Open Cormorant</a>'
+        },
+    }
+
+
+class ConnectFlow(OptionsFlow):
+    """Connect a phone, whether or not there's one already."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the code until it's closed."""
+        if user_input is not None:
+            return self.async_create_entry(data=dict(self.config_entry.options))
+        if self.config_entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
+        try:
+            form = code_form(self.config_entry.runtime_data.pro)
+        except NoURLAvailableError:
+            return self.async_abort(reason="no_address")
+        return self.async_show_form(step_id="init", **form)
 
 
 class RuleFlow(ConfigSubentryFlow):
@@ -135,34 +190,14 @@ class RuleFlow(ConfigSubentryFlow):
         if user_input is not None and pro.is_active:
             return self._form("user", None, None)
         try:
-            link = pro.link
+            form = code_form(pro)
         except NoURLAvailableError:
             return self.async_abort(reason="no_address")
         return self.async_show_form(
             step_id="connect",
-            data_schema=probatio.Schema(
-                {
-                    probatio.Optional("code"): selector.QrCodeSelector(
-                        selector.QrCodeSelectorConfig(
-                            data=link,
-                            scale=5,
-                            error_correction_level=selector.QrErrorCorrectionLevel.MEDIUM,
-                        )
-                    )
-                }
-            ),
-            description_placeholders={"open": self._link_to(pro.page)},
             errors={"base": "not_connected"} if user_input is not None else {},
+            **form,
         )
-
-    @staticmethod
-    def _link_to(page: str) -> str:
-        """Link to the page in a new window.
-
-        Without a target, Home Assistant takes it for one of its own pages, and
-        its iPhone app wouldn't open it in a browser.
-        """
-        return f'<a href="{escape(page)}" target="_blank">Open Cormorant</a>'
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
@@ -186,7 +221,12 @@ class RuleFlow(ConfigSubentryFlow):
                 if not user_input[key]:
                     errors[key] = "choose_one"
             if not errors:
-                data = dict(user_input)
+                # What the app keeps with a rule isn't on this form. It holds
+                # for as long as the rule watches the same thing.
+                kept = {}
+                if current and current[CONF_SENSORS] == user_input[CONF_SENSORS]:
+                    kept = {k: current[k] for k in FROM_THE_APP if k in current}
+                data = {**kept, **user_input}
                 title = data.pop(CONF_NAME)
                 if current is None:
                     return self.async_create_entry(title=title, data=data)
