@@ -14,11 +14,15 @@ shouldn't be, such as a dog by the sofa. It works with
 
 ## Setting it up
 
-1. With [HACS](https://hacs.xyz) installed,
-   [open this repository in it](https://my.home-assistant.io/redirect/hacs_repository/?owner=FetchLabsLtd&repository=cormorant-home-assistant&category=integration),
-   choose Download, and restart Home Assistant. Without HACS, copy
-   `custom_components/cormorant` into the `custom_components` folder beside your
-   `configuration.yaml`, and restart.
+1. [Open this repository in the Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=FetchLabsLtd&repository=cormorant-home-assistant&category=integration)
+   and install it. The Marketplace is part of Home Assistant from 2026.11. It
+   asks you to connect a GitHub account the first time you add something that
+   isn't in its catalogue. Once that's done, open the link again. On 2026.10
+   the same link opens [HACS](https://hacs.xyz), if you have it, and you need to
+   restart Home Assistant afterwards.
+
+   To install it by hand, copy `custom_components/cormorant` into the
+   `custom_components` folder beside your `configuration.yaml`, and restart.
 2. [Add Cormorant](https://my.home-assistant.io/redirect/config_flow_start/?domain=cormorant),
    which is also under Settings, Devices and Services, Add Integration.
 3. Add your recording under Media, My media.
