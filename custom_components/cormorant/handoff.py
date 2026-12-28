@@ -22,7 +22,8 @@ SCRIPT = """
 function open() {
   const given = new URLSearchParams(location.hash.slice(1));
   const wanted = new URLSearchParams();
-  for (const name of ["url", "id"]) wanted.set(name, given.get(name) ?? "");
+  // Only what the app's own code holds, whatever else is in the address.
+  for (const name of ["url", "id", "key"]) wanted.set(name, given.get(name) ?? "");
   const link = "cormorant://homeassistant?" + wanted;
   document.querySelector("a").href = link;
   location.href = link;
@@ -73,5 +74,7 @@ class OpenAppView(HomeAssistantView):
             headers={
                 "Content-Security-Policy": POLICY,
                 "Referrer-Policy": "no-referrer",
+                # So that an update to it is seen straight away.
+                "Cache-Control": "no-store",
             },
         )

@@ -2,8 +2,11 @@
 
 import base64
 import json
+import shutil
+import subprocess
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from urllib.parse import urlencode
 
 import pytest
 from cryptography import x509
@@ -15,6 +18,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.cormorant import purchase
+from custom_components.cormorant.handoff import SCRIPT
 
 from .test_rule import DOG, RULE, setup, wait
 
@@ -215,3 +219,23 @@ async def test_lapsing_and_refunds(hass, apple, hass_client_no_auth):
     # Refunded.
     late = ms(NOW + timedelta(seconds=9))
     assert not await send(**{**renewed, "signedDate": late, "revocationDate": late})
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node to run the page")
+def test_the_page_passes_on_all_of_the_code():
+    """What it opens is what the code to scan holds, with nothing left out."""
+    query = urlencode({"url": "http://10.0.0.2:8123", "id": "a1", "key": "b2" * 32})
+    browser = """
+    const anchor = {};
+    const location = { hash: process.argv[1] };
+    const document = { querySelector: () => anchor };
+    const addEventListener = () => {};
+    """
+    script = browser + SCRIPT + "process.stdout.write(location.href);"
+    opened = subprocess.run(  # noqa: S603
+        [shutil.which("node"), "-e", script, "#" + query],
+        capture_output=True,
+        check=True,
+        text=True,
+    ).stdout
+    assert opened == f"cormorant://homeassistant?{query}"
