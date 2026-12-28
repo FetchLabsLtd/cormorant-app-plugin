@@ -1,0 +1,40 @@
+play:
+  fields:
+    recording:
+      required: true
+      selector:
+        media:
+          accept:
+            - audio/*
+    speakers:
+      required: true
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: media_player
+    volume:
+      default: 40
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    plays:
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 5
+    gap:
+      default: 10
+      selector:
+        number:
+          min: 0
+          max: 120
+          unit_of_measurement: s
+    while_on:
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor

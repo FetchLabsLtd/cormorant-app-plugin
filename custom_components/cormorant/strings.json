@@ -1,0 +1,183 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Cormorant",
+        "description": "Play a recording when a camera sees something where it shouldn't be. Add your first rule on the next page."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Cormorant is already set up."
+    }
+  },
+  "config_subentries": {
+    "rule": {
+      "entry_type": "Sound rule",
+      "initiate_flow": {
+        "user": "Add sound rule",
+        "reconfigure": "Change sound rule"
+      },
+      "step": {
+        "user": {
+          "title": "Add a sound rule",
+          "data": {
+            "name": "Name",
+            "sensors": "Watch",
+            "dwell": "How long it has to stay",
+            "recording": "Recording",
+            "speakers": "Speakers",
+            "volume": "Volume",
+            "plays": "Most times to play it",
+            "gap": "Time between plays"
+          },
+          "data_description": {
+            "sensors": "Frigate calls these occupancy sensors, such as \"Dog occupancy\" on a zone or a camera. Draw a zone in Frigate to watch one spot.",
+            "dwell": "Longer means fewer false alarms and a later sound.",
+            "recording": "Add your own under Media, My media, before you choose it here.",
+            "volume": "The speaker goes back to its own volume afterwards.",
+            "plays": "It stops sooner if the sensor turns off.",
+            "gap": "Make this longer than the recording, or it gets cut off."
+          },
+          "sections": {
+            "when": {
+              "name": "When to stay quiet",
+              "data": {
+                "after": "Start time",
+                "before": "End time",
+                "quiet": "Stay quiet while any of these is on",
+                "rest": "Rest afterwards"
+              },
+              "data_description": {
+                "after": "Leave both times the same to have it on all day.",
+                "quiet": "For example, a \"Person occupancy\" sensor, so it only plays when nobody's there.",
+                "rest": "How long to wait before it can play again."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Change this sound rule",
+          "data": {
+            "name": "Name",
+            "sensors": "Watch",
+            "dwell": "How long it has to stay",
+            "recording": "Recording",
+            "speakers": "Speakers",
+            "volume": "Volume",
+            "plays": "Most times to play it",
+            "gap": "Time between plays"
+          },
+          "data_description": {
+            "sensors": "Frigate calls these occupancy sensors, such as \"Dog occupancy\" on a zone or a camera. Draw a zone in Frigate to watch one spot.",
+            "dwell": "Longer means fewer false alarms and a later sound.",
+            "recording": "Add your own under Media, My media, before you choose it here.",
+            "volume": "The speaker goes back to its own volume afterwards.",
+            "plays": "It stops sooner if the sensor turns off.",
+            "gap": "Make this longer than the recording, or it gets cut off."
+          },
+          "sections": {
+            "when": {
+              "name": "When to stay quiet",
+              "data": {
+                "after": "Start time",
+                "before": "End time",
+                "quiet": "Stay quiet while any of these is on",
+                "rest": "Rest afterwards"
+              },
+              "data_description": {
+                "after": "Leave both times the same to have it on all day.",
+                "quiet": "For example, a \"Person occupancy\" sensor, so it only plays when nobody's there.",
+                "rest": "How long to wait before it can play again."
+              }
+            }
+          }
+        },
+        "connect": {
+          "title": "Connect Cormorant Pro",
+          "description": "Sound rules are part of Cormorant Pro. Scan this with your iPhone's camera, on the same Wi-Fi, to connect the app. Already on your iPhone? [Open Cormorant]({link}).\n\nThen carry on here.",
+          "data": {
+            "code": "Code"
+          }
+        }
+      },
+      "error": {
+        "choose_one": "Choose at least one.",
+        "not_connected": "Cormorant hasn't connected yet. Check the app says it has, then try again."
+      },
+      "abort": {
+        "reconfigure_successful": "The rule has been changed.",
+        "no_address": "Home Assistant doesn't know its own address. Set it under Settings, System, Network.",
+        "not_loaded": "Cormorant isn't running. Reload it, then try again."
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "test": {
+        "name": "Play now"
+      }
+    },
+    "sensor": {
+      "last_played": {
+        "name": "Last played"
+      }
+    },
+    "switch": {
+      "on": {
+        "name": "On"
+      }
+    }
+  },
+  "exceptions": {
+    "already_playing": {
+      "message": "This rule is already playing."
+    },
+    "no_speakers": {
+      "message": "None of this rule's speakers is available."
+    },
+    "needs_pro": {
+      "message": "This needs Cormorant Pro. Open Cormorant on your iPhone, on the same Wi-Fi, to connect it."
+    },
+    "not_set_up": {
+      "message": "Cormorant isn't set up."
+    }
+  },
+  "issues": {
+    "pro_lapsed": {
+      "title": "Cormorant Pro has run out",
+      "description": "Sound rules have stopped playing. If you still have Pro, open Cormorant on your iPhone while it's on the same Wi-Fi."
+    }
+  },
+  "services": {
+    "play": {
+      "name": "Play a sound",
+      "description": "Plays a recording on some speakers, then puts their volume back.",
+      "fields": {
+        "recording": {
+          "name": "Recording",
+          "description": "What to play."
+        },
+        "speakers": {
+          "name": "Speakers",
+          "description": "Where to play it."
+        },
+        "volume": {
+          "name": "Volume",
+          "description": "How loud."
+        },
+        "plays": {
+          "name": "Most times to play it",
+          "description": "It plays once if you leave this out."
+        },
+        "gap": {
+          "name": "Time between plays",
+          "description": "Make this longer than the recording, or it gets cut off."
+        },
+        "while_on": {
+          "name": "Only while this is on",
+          "description": "Stops once this sensor turns off."
+        }
+      }
+    }
+  }
+}

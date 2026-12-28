@@ -1,0 +1,21 @@
+{
+  "domain": "cormorant",
+  "name": "Cormorant",
+  "after_dependencies": [
+    "automation",
+    "media_source"
+  ],
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [
+    "media_player",
+    "webhook"
+  ],
+  "documentation": "https://github.com/FetchLabsLtd/cormorant-home-assistant",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/FetchLabsLtd/cormorant-home-assistant/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

@@ -1,0 +1,170 @@
+blueprint:
+  name: Play a sound when a camera sees something
+  description: >-
+    Plays a recording on a speaker when something stays where you don't want it,
+    such as a dog by the sofa. It's made for Frigate, and works with any sensor
+    that turns on while something is there.
+
+
+    You need Cormorant Pro, connected to Home Assistant, and the Frigate
+    integration. To watch one spot and
+    not the whole picture, draw a zone in Frigate first: each zone gets its own
+    sensors.
+  domain: automation
+  author: Fetch Labs
+  homeassistant:
+    min_version: "2026.10.0"
+  input:
+    seen:
+      name: What to watch for
+      icon: mdi:cctv
+      input:
+        presence:
+          name: Sensors
+          description: >-
+            Frigate calls these occupancy sensors, such as "Dog occupancy" on a
+            zone or a camera.
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: binary_sensor
+                  device_class: occupancy
+        dwell:
+          name: How long it has to stay
+          description: Longer means fewer false alarms and a later sound.
+          default: 3
+          selector:
+            number:
+              min: 0
+              max: 120
+              unit_of_measurement: seconds
+    sound:
+      name: What to play
+      icon: mdi:volume-high
+      input:
+        recording:
+          name: Recording
+          description: Add your own under Media, My media, before you choose it here.
+          selector:
+            media:
+              accept:
+                - audio/*
+        speakers:
+          name: Speakers
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: media_player
+        volume:
+          name: Volume
+          description: The speaker goes back to its own volume afterwards.
+          default: 40
+          selector:
+            number:
+              min: 5
+              max: 100
+              step: 5
+              unit_of_measurement: "%"
+        plays:
+          name: Most times to play it
+          description: It stops sooner if the sensor turns off.
+          default: 2
+          selector:
+            number:
+              min: 1
+              max: 5
+        gap:
+          name: Time between plays
+          description: Make this longer than the recording, or it gets cut off.
+          default: 10
+          selector:
+            number:
+              min: 2
+              max: 120
+              unit_of_measurement: seconds
+    when:
+      name: When to stay quiet
+      icon: mdi:clock-outline
+      collapsed: true
+      input:
+        after:
+          name: Start time
+          description: Leave both times the same to have it on all day.
+          default: "00:00:00"
+          selector:
+            time:
+        before:
+          name: End time
+          default: "00:00:00"
+          selector:
+            time:
+        quiet:
+          name: Stay quiet while any of these is on
+          description: For example, a "Person occupancy" sensor, so it only plays when nobody's there.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain:
+                    - binary_sensor
+                    - input_boolean
+        rest:
+          name: Rest afterwards
+          description: How long to wait before it can play again.
+          default: 60
+          selector:
+            number:
+              min: 0
+              max: 3600
+              unit_of_measurement: seconds
+    more:
+      name: Anything else to do
+      icon: mdi:playlist-plus
+      collapsed: true
+      input:
+        extra:
+          name: Extra actions
+          description: Run just before the sound, such as turning on a light.
+          default: []
+          selector:
+            action:
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: !input presence
+    from: "off"
+    to: "on"
+    for:
+      seconds: !input dwell
+
+conditions:
+  - condition: time
+    after: !input after
+    before: !input before
+  - alias: Nothing says to stay quiet
+    condition: template
+    value_template: "{{ quiet | select('is_state', 'on') | list | count == 0 }}"
+
+variables:
+  quiet: !input quiet
+
+actions:
+  - alias: Extra actions
+    sequence: !input extra
+  - alias: Play it until the sensor turns off
+    action: cormorant.play
+    data:
+      recording: !input recording
+      speakers: !input speakers
+      volume: !input volume
+      plays: !input plays
+      gap: !input gap
+      while_on: "{{ trigger.entity_id }}"
+  - delay:
+      seconds: !input rest

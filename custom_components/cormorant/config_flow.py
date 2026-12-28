@@ -1,0 +1,195 @@
+"""Adding Cormorant, and adding and changing its rules."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import probatio
+from homeassistant.components import webhook
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigEntryState,
+    ConfigFlow,
+    ConfigFlowResult,
+    ConfigSubentryFlow,
+    SubentryFlowResult,
+)
+from homeassistant.const import CONF_NAME, CONF_WEBHOOK_ID
+from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
+from homeassistant.helpers import selector
+from homeassistant.helpers.network import NoURLAvailableError
+
+from .const import (
+    CONF_AFTER,
+    CONF_BEFORE,
+    CONF_DWELL,
+    CONF_GAP,
+    CONF_PLAYS,
+    CONF_QUIET,
+    CONF_RECORDING,
+    CONF_REST,
+    CONF_SENSORS,
+    CONF_SPEAKERS,
+    CONF_VOLUME,
+    CONF_WHEN,
+    DOMAIN,
+    RULE,
+)
+
+
+def number(low: int, high: int, unit: str | None = None) -> selector.NumberSelector:
+    """Choose a whole number."""
+    config = selector.NumberSelectorConfig(min=low, max=high)
+    if unit:
+        config["unit_of_measurement"] = unit
+    return selector.NumberSelector(config)
+
+
+def entities(domains: list[str], **extra: Any) -> selector.EntitySelector:
+    """Choose any number of entities."""
+    return selector.EntitySelector(
+        selector.EntitySelectorConfig(
+            multiple=True, filter={"domain": domains, **extra}
+        )
+    )
+
+
+SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_NAME): selector.TextSelector(),
+        probatio.Required(CONF_SENSORS): entities(
+            ["binary_sensor"], device_class="occupancy"
+        ),
+        probatio.Required(CONF_DWELL, default=3): number(0, 120, "s"),
+        probatio.Required(CONF_RECORDING): selector.MediaSelector(
+            {"accept": ["audio/*"]}
+        ),
+        probatio.Required(CONF_SPEAKERS): entities(["media_player"]),
+        probatio.Required(CONF_VOLUME, default=40): number(5, 100, "%"),
+        probatio.Required(CONF_PLAYS, default=2): number(1, 5),
+        probatio.Required(CONF_GAP, default=10): number(2, 120, "s"),
+        probatio.Required(CONF_WHEN): section(
+            probatio.Schema(
+                {
+                    probatio.Required(
+                        CONF_AFTER, default="00:00:00"
+                    ): selector.TimeSelector(),
+                    probatio.Required(
+                        CONF_BEFORE, default="00:00:00"
+                    ): selector.TimeSelector(),
+                    probatio.Optional(CONF_QUIET, default=[]): entities(
+                        ["binary_sensor", "input_boolean"]
+                    ),
+                    probatio.Required(CONF_REST, default=60): number(0, 3600, "s"),
+                }
+            ),
+            {"collapsed": True},
+        ),
+    }
+)
+
+
+class CormorantConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Add Cormorant."""
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """There's nothing to ask: the rules come next."""
+        if user_input is None:
+            return self.async_show_form(step_id="user")
+        return self.async_create_entry(
+            title="Cormorant", data={CONF_WEBHOOK_ID: webhook.async_generate_id()}
+        )
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(
+        cls, config_entry: ConfigEntry
+    ) -> dict[str, type[ConfigSubentryFlow]]:
+        """Rules are added one at a time."""
+        return {RULE: RuleFlow}
+
+
+class RuleFlow(ConfigSubentryFlow):
+    """Add or change a rule."""
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Add a rule, once a phone with Pro is connected."""
+        entry = self._get_entry()
+        if entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
+        if not entry.runtime_data.pro.is_active:
+            return await self.async_step_connect()
+        return self._form("user", user_input, None)
+
+    async def async_step_connect(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Show the code to scan with the phone."""
+        pro = self._get_entry().runtime_data.pro
+        if user_input is not None and pro.is_active:
+            return self._form("user", None, None)
+        try:
+            link = pro.link
+        except NoURLAvailableError:
+            return self.async_abort(reason="no_address")
+        return self.async_show_form(
+            step_id="connect",
+            data_schema=probatio.Schema(
+                {
+                    probatio.Optional("code"): selector.QrCodeSelector(
+                        selector.QrCodeSelectorConfig(
+                            data=link,
+                            scale=5,
+                            error_correction_level=selector.QrErrorCorrectionLevel.MEDIUM,
+                        )
+                    )
+                }
+            ),
+            description_placeholders={"link": link},
+            errors={"base": "not_connected"} if user_input is not None else {},
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Change a rule."""
+        rule = self._get_reconfigure_subentry()
+        return self._form(
+            "reconfigure", user_input, {CONF_NAME: rule.title, **rule.data}
+        )
+
+    @callback
+    def _form(
+        self,
+        step: str,
+        user_input: dict[str, Any] | None,
+        current: dict[str, Any] | None,
+    ) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            for key in (CONF_SENSORS, CONF_SPEAKERS):
+                if not user_input[key]:
+                    errors[key] = "choose_one"
+            if not errors:
+                data = dict(user_input)
+                title = data.pop(CONF_NAME)
+                if current is None:
+                    return self.async_create_entry(title=title, data=data)
+                return self.async_update_and_abort(
+                    self._get_entry(),
+                    self._get_reconfigure_subentry(),
+                    title=title,
+                    data=data,
+                )
+        return self.async_show_form(
+            step_id=step,
+            data_schema=self.add_suggested_values_to_schema(
+                SCHEMA, user_input or current or {}
+            ),
+            errors=errors,
+        )

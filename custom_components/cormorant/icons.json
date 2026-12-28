@@ -1,0 +1,24 @@
+{
+  "services": {
+    "play": {
+      "service": "mdi:bullhorn"
+    }
+  },
+  "entity": {
+    "button": {
+      "test": {
+        "default": "mdi:play"
+      }
+    },
+    "sensor": {
+      "last_played": {
+        "default": "mdi:history"
+      }
+    },
+    "switch": {
+      "on": {
+        "default": "mdi:bullhorn"
+      }
+    }
+  }
+}

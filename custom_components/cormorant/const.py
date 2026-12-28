@@ -1,0 +1,17 @@
+"""Names used across the Cormorant integration."""
+
+DOMAIN = "cormorant"
+RULE = "rule"
+
+CONF_SENSORS = "sensors"
+CONF_DWELL = "dwell"
+CONF_RECORDING = "recording"
+CONF_SPEAKERS = "speakers"
+CONF_VOLUME = "volume"
+CONF_PLAYS = "plays"
+CONF_GAP = "gap"
+CONF_WHEN = "when"
+CONF_AFTER = "after"
+CONF_BEFORE = "before"
+CONF_QUIET = "quiet"
+CONF_REST = "rest"
