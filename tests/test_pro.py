@@ -232,7 +232,7 @@ def test_the_page_passes_on_all_of_the_code():
     const addEventListener = () => {};
     """
     script = browser + SCRIPT + "process.stdout.write(location.href);"
-    opened = subprocess.run(  # noqa: S603
+    opened = subprocess.run(
         [shutil.which("node"), "-e", script, "#" + query],
         capture_output=True,
         check=True,
