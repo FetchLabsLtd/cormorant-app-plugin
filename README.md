@@ -14,7 +14,7 @@ shouldn't be, such as a dog by the sofa. It works with
 
 ## Setting it up
 
-1. [Open this repository in the Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=FetchLabsLtd&repository=cormorant-home-assistant&category=integration)
+1. [Open this repository in the Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=FetchLabsLtd&repository=cormorant-app-plugin&category=integration)
    and install it. The Marketplace is part of Home Assistant from 2026.11. It
    asks you to connect a GitHub account the first time you add something that
    isn't in its catalogue. Once that's done, open the link again. On 2026.10

@@ -12,10 +12,10 @@
     "media_player",
     "webhook"
   ],
-  "documentation": "https://github.com/FetchLabsLtd/cormorant-home-assistant",
+  "documentation": "https://github.com/FetchLabsLtd/cormorant-app-plugin",
   "integration_type": "service",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/FetchLabsLtd/cormorant-home-assistant/issues",
+  "issue_tracker": "https://github.com/FetchLabsLtd/cormorant-app-plugin/issues",
   "requirements": [],
   "single_config_entry": true,
   "version": "0.2.2"
